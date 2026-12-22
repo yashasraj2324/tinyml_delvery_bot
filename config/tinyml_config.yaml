@@ -1,0 +1,86 @@
+# TinyML Rover Configuration (MPU6050 + 4x Optical Encoders + 3x HC-SR04 + STM32 micro-ROS on ROS 2 Jazzy)
+
+topics:
+  imu_raw: /imu/data_raw                  # sensor_msgs/Imu from STM32 micro-ROS (locked 50 Hz)
+  wheel_ticks: /wheel_ticks               # std_msgs/Int32MultiArray [FL, FR, RL, RR] (locked 50 Hz)
+  pwm_feedback: /motors/pwm_feedback      # std_msgs/Int16MultiArray [pwm_L, pwm_R] in [-1000, 1000] (capped ±650)
+  range_front: /range/front               # sensor_msgs/Range (meters)
+  range_left: /range/left                 # sensor_msgs/Range (meters)
+  range_right: /range/right               # sensor_msgs/Range (meters)
+
+  # Published by runtime_node.py
+  tinyml_state: /tinyml/state             # std_msgs/String (JSON health payload)
+  tinyml_diagnostics: /tinyml/diagnostics # std_msgs/String (ready for /ws/robot TelemetryPayload.diagnostics)
+  range_front_filtered: /range/front/filtered
+  range_left_filtered: /range/left/filtered
+  range_right_filtered: /range/right/filtered
+
+imu_model:
+  sample_rate_hz: 50
+  window_size: 50                         # 1.0 s window @ 50 Hz
+  stride: 5                               # 10 Hz inference rate
+  pwm_scale: 1000.0                       # STM32 PWM int range [-1000, 1000] -> [-1.0, 1.0]
+  meters_per_tick: 0.005105               # 65 mm wheel, 20-slot disk, RISING_FALLING = 40 ticks/rev
+  enc_vel_scale: 0.60                     # Normalize wheel velocity (m/s) -> ~[-1.0, 1.0] (cruise 0.55 m/s ≈ 0.92)
+  wheel_ticks_stale_s: 0.10               # Decay enc_* rates to 0.0 if /wheel_ticks stalls > 100 ms
+  channels:
+    - ax
+    - ay
+    - az
+    - gx
+    - gy
+    - gz
+    - pwm_l
+    - pwm_r
+    - enc_fl
+    - enc_fr
+    - enc_rl
+    - enc_rr
+  classes:
+    - idle
+    - normal_tile
+    - normal_carpet
+    - slip
+    - stall
+    - bump
+    - lifted
+    - encoder_fault
+  # Hotkeys used in data_logger_node.py during Mode 1 / calibration driving
+  hotkeys:
+    "0": idle
+    "1": normal_tile
+    "2": normal_carpet
+    "3": slip
+    "4": stall
+    "5": bump
+    "6": lifted
+    "7": encoder_fault
+
+echo_model:
+  window_size: 5
+  min_range_m: 0.02
+  max_range_m: 3.50
+  valid_threshold: 0.50
+  max_consecutive_rejects: 3
+
+safety_gating:
+  stall_prob_threshold: 0.70
+  slip_prob_threshold: 0.65
+  lifted_prob_threshold: 0.70
+  bump_prob_threshold: 0.75
+  encoder_fault_prob_threshold: 0.70
+  encoder_dropout_streak_windows: 2
+  encoder_min_pwm_active: 0.20            # Minimum |pwm_side| to check paired wheel dropout
+  encoder_min_peer_vel: 0.08              # Minimum normalized |enc_peer| for healthy partner
+  encoder_dead_vel_max: 0.05              # Maximum normalized |enc_dead| to classify dead wheel
+  debounce_windows: 2                     # Require 2 consecutive windows (0.2 s) before flagging fault
+
+paths:
+  data_dir: data
+  models_dir: models
+  imu_tflite: models/imu_health_int8.tflite
+  imu_scaler: models/imu_health_scaler.json
+  imu_header: models/imu_health_model_data.h
+  echo_tflite: models/echo_filter_int8.tflite
+  echo_scaler: models/echo_filter_scaler.json
+  echo_header: models/echo_filter_model_data.h

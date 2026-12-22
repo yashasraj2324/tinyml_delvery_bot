@@ -1,0 +1,6 @@
+# Training dependencies (PC / Laptop / Google Colab, Python 3.10-3.12 recommended for TFLite INT8)
+numpy>=1.26
+scikit-learn>=1.4
+pyyaml>=6.0
+# Install TensorFlow on Python 3.10-3.12 to export .tflite INT8 + STM32 C headers:
+tensorflow>=2.16,<2.20

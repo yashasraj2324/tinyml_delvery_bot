@@ -1,0 +1,8 @@
+# Phone runtime dependencies (Termux proot-distro Ubuntu 24.04, ROS 2 Jazzy)
+numpy>=1.26
+pyyaml>=6.0
+# Recommended lightweight LiteRT interpreter for ARM64 (no full TensorFlow needed):
+ai-edge-litert>=1.0
+# Alternative fallback if ai-edge-litert wheel is unavailable for your Python build:
+# tflite-runtime>=2.14
+# (Or run pure NumPy INT8 *.npz artifacts produced with --backend numpy-int8 with zero extra runtime!)
