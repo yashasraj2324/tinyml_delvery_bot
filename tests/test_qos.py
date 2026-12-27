@@ -29,3 +29,16 @@ def test_echo_filter_disabled_never_substitutes_median():
     assert select_filtered_range(near, 0.9, 0.02, 3.5, 0.5, enabled=True) == 0.30
     assert select_filtered_range([3.0, float('inf')], 0.9, 0.02, 3.5, 0.5, enabled=False) == 3.5
     assert hist  # silence unused
+
+
+def test_filtered_ranges_only_republished_after_new_raw_sample():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from rover_tinyml.runtime_node import pop_fresh
+    fresh = {}
+    assert pop_fresh(fresh, 'front') is False          # nothing received yet
+    fresh['front'] = True
+    assert pop_fresh(fresh, 'front') is True           # first tick after a raw sample
+    assert pop_fresh(fresh, 'front') is False          # stream stalled: no frozen value republished
+    src = (PKG / 'runtime_node.py').read_text(encoding='utf-8')
+    assert 'pop_fresh(self.range_fresh, sensor)' in src

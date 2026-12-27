@@ -62,6 +62,14 @@ def _load_tflite_interpreter(model_path: Path):
         ) from exc
 
 
+def pop_fresh(fresh: dict, sensor: str) -> bool:
+    """True once per new raw sample for ``sensor`` (consumes the flag)."""
+    if fresh.get(sensor):
+        fresh[sensor] = False
+        return True
+    return False
+
+
 def select_filtered_range(hist: list[float], p_valid: float, min_r: float, max_r: float,
                          valid_thr: float, enabled: bool) -> float:
     """Filtered range for one sensor.
@@ -299,6 +307,7 @@ def run_ros_node(cfg_path: Path, models_dir: Path) -> None:
                 "right": deque([max_r] * 5, maxlen=5),
             }
             self.last_range_msg: dict[str, Range] = {}
+            self.range_fresh: dict[str, bool] = {}
 
             self.pub_state = self.create_publisher(String, topics["tinyml_state"], 10)
             self.pub_diag = self.create_publisher(String, topics["tinyml_diagnostics"], 10)
@@ -368,6 +377,7 @@ def run_ros_node(cfg_path: Path, models_dir: Path) -> None:
 
         def _on_range(self, sensor: str, msg: Range) -> None:
             self.last_range_msg[sensor] = msg
+            self.range_fresh[sensor] = True
             self.range_hist[sensor].append(sanitize_range(float(msg.range), min_r, max_r))
 
         def _tick(self) -> None:
@@ -386,7 +396,8 @@ def run_ros_node(cfg_path: Path, models_dir: Path) -> None:
             self.pub_state.publish(state_msg)
 
             for idx, sensor in enumerate(("front", "left", "right")):
-                if sensor in self.last_range_msg:
+                # republish only after a NEW raw sample: a stalled firmware stream must not look alive
+                if sensor in self.last_range_msg and pop_fresh(self.range_fresh, sensor):
                     out = Range()
                     out.header = self.last_range_msg[sensor].header
                     out.radiation_type = Range.ULTRASOUND
