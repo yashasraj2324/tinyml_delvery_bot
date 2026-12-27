@@ -97,7 +97,7 @@ class TinyMLDataLogger(Node):
         topics = cfg["topics"]
         self.create_subscription(Imu, topics["imu_raw"], self._on_imu, qos_profile_sensor_data)
         self.create_subscription(Int32MultiArray, topics["wheel_ticks"], self._on_wheel_ticks, qos_profile_sensor_data)
-        self.create_subscription(Int16MultiArray, topics["pwm_feedback"], self._on_pwm, 10)
+        self.create_subscription(Int16MultiArray, topics["pwm_feedback"], self._on_pwm, qos_profile_sensor_data)
         self.create_subscription(Range, topics["range_front"], lambda m: self._on_range("front", m), qos_profile_sensor_data)
         self.create_subscription(Range, topics["range_left"], lambda m: self._on_range("left", m), qos_profile_sensor_data)
         self.create_subscription(Range, topics["range_right"], lambda m: self._on_range("right", m), qos_profile_sensor_data)

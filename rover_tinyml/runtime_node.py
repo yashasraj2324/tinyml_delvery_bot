@@ -297,7 +297,7 @@ def run_ros_node(cfg_path: Path, models_dir: Path) -> None:
 
             self.create_subscription(Imu, topics["imu_raw"], self._on_imu, qos_profile_sensor_data)
             self.create_subscription(Int32MultiArray, topics["wheel_ticks"], self._on_wheel_ticks, qos_profile_sensor_data)
-            self.create_subscription(Int16MultiArray, topics["pwm_feedback"], self._on_pwm, 10)
+            self.create_subscription(Int16MultiArray, topics["pwm_feedback"], self._on_pwm, qos_profile_sensor_data)
             for s in ("front", "left", "right"):
                 self.create_subscription(
                     Range,
