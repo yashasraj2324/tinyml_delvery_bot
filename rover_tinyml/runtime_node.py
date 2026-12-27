@@ -62,6 +62,20 @@ def _load_tflite_interpreter(model_path: Path):
         ) from exc
 
 
+def select_filtered_range(hist: list[float], p_valid: float, min_r: float, max_r: float,
+                         valid_thr: float, enabled: bool) -> float:
+    """Filtered range for one sensor.
+
+    With the echo model disabled (default until it is trained on real data) the reading is only
+    sanitised (inf/NaN -> max range), never replaced: a synthetic-only model must not be able to hide
+    a real near obstacle behind a 5-sample median.
+    """
+    curr = sanitize_range(hist[-1], min_r, max_r)
+    if not enabled or p_valid >= valid_thr:
+        return curr
+    return float(np.median([sanitize_range(v, min_r, max_r) for v in hist[-5:]]))
+
+
 def _softmax(x: np.ndarray) -> np.ndarray:
     e = np.exp(x - np.max(x))
     return e / np.maximum(e.sum(), 1e-12)
@@ -222,6 +236,7 @@ class TinyMLInferenceEngine:
         min_r = float(self.cfg["echo_model"]["min_range_m"])
         max_r = float(self.cfg["echo_model"]["max_range_m"])
         valid_thr = float(self.cfg["echo_model"]["valid_threshold"])
+        echo_enabled = bool(self.cfg["echo_model"].get("enabled", False))
 
         echo_confs: list[float] = []
         filtered: list[float] = []
@@ -229,9 +244,7 @@ class TinyMLInferenceEngine:
             hist = range_histories.get(sensor, [max_r])
             p_valid = self.predict_echo_valid_prob(hist, gz=gz)
             echo_confs.append(p_valid)
-            curr = sanitize_range(hist[-1], min_r, max_r)
-            med = float(np.median([sanitize_range(v, min_r, max_r) for v in hist[-5:]]))
-            filtered.append(curr if p_valid >= valid_thr else med)
+            filtered.append(select_filtered_range(hist, p_valid, min_r, max_r, valid_thr, echo_enabled))
 
         infer_ms = (time.perf_counter() - t0) * 1000.0
         diag = build_tinyml_diagnostics(

@@ -57,6 +57,9 @@ imu_model:
     "7": encoder_fault
 
 echo_model:
+  # false until the filter is trained on REAL corridor/carpet echoes (current model is synthetic-only):
+  # when false /range/*/filtered is the raw reading, sanitised, never median-substituted.
+  enabled: false
   window_size: 5
   min_range_m: 0.02
   max_range_m: 3.50

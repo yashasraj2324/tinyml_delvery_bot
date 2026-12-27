@@ -15,3 +15,17 @@ def test_stm32_telemetry_subscriptions_are_best_effort():
                 checked += 1
                 assert 'qos_profile_sensor_data' in line, f'{f.name}: {line.strip()}'
     assert checked >= 6
+
+
+def test_echo_filter_disabled_never_substitutes_median():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from rover_tinyml.runtime_node import select_filtered_range
+    hist = [3.0, 3.0, 0.30, 3.0, 3.0]          # a real near reading in the latest slot ... 
+    near = [3.0, 3.0, 3.0, 3.0, 0.30]
+    # model says "ghost" (p=0.1): disabled -> raw 0.30 is kept; enabled -> median 3.0 replaces it
+    assert select_filtered_range(near, 0.1, 0.02, 3.5, 0.5, enabled=False) == 0.30
+    assert select_filtered_range(near, 0.1, 0.02, 3.5, 0.5, enabled=True) == 3.0
+    assert select_filtered_range(near, 0.9, 0.02, 3.5, 0.5, enabled=True) == 0.30
+    assert select_filtered_range([3.0, float('inf')], 0.9, 0.02, 3.5, 0.5, enabled=False) == 3.5
+    assert hist  # silence unused

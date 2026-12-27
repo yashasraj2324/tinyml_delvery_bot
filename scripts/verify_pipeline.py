@@ -50,6 +50,7 @@ def main() -> None:
     models_dir.mkdir(parents=True, exist_ok=True)
 
     cfg = yaml.safe_load((ROOT / "config" / "tinyml_config.yaml").read_text(encoding="utf-8"))
+    cfg["echo_model"]["enabled"] = True   # the pipeline check exercises the model itself; the shipped default is off
     assert len(IMU_CHANNELS) == 12, f"Expected 12 channels, got {len(IMU_CHANNELS)}"
     assert len(IMU_CLASSES) == 8 and "encoder_fault" in IMU_CLASSES
 
